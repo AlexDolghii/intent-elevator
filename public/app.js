@@ -127,7 +127,8 @@ async function ask( phrase, entry ) {
 	// Auto: the free, private model goes first. The cloud model is only asked when it is unsure.
 	const local = await run( 'On-device', phrase, entry );
 
-	if ( plan( local, floors, threshold() ).floor || !state.cloud ) {
+	// A confident answer stands, even when the rules then refuse it (a closed floor, say). Only doubt goes to the cloud.
+	if ( !plan( local, floors, threshold() ).unsure || !state.cloud ) {
 		return local;
 	}
 

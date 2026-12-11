@@ -9,7 +9,7 @@ export const MARGIN = 0.1;
  * @param answer - { label, confidence, probabilities } from either model.
  * @param floors - The floors of the building.
  * @param threshold - How sure the model has to be, from 0 to 1.
- * @returns { floor } to move, or { reason } to stay.
+ * @returns { floor } to move, or { reason } to stay. `unsure` is true when the model itself was not confident.
  */
 export function plan( answer, floors, threshold ) {
 	const floor = floors.find( ( candidate ) => candidate.id === answer.label );
@@ -19,14 +19,14 @@ export function plan( answer, floors, threshold ) {
 	}
 
 	if ( answer.confidence < threshold ) {
-		return { reason: `Not sure enough (${percent( answer.confidence )}, needs ${percent( threshold )}).` };
+		return { unsure: true, reason: `Not sure enough (${percent( answer.confidence )}, needs ${percent( threshold )}).` };
 	}
 
 	// Two floors that score almost the same mean the phrase is ambiguous, even above the threshold.
 	const [ best, second = 0 ] = Object.values( answer.probabilities ?? {} ).sort( ( a, b ) => b - a );
 
 	if ( best - second < MARGIN ) {
-		return { reason: 'Two floors fit almost equally. Say a bit more.' };
+		return { unsure: true, reason: 'Two floors fit almost equally. Say a bit more.' };
 	}
 
 	if ( floor.closed ) {
