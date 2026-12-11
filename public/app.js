@@ -5,7 +5,7 @@ import { plan, percent } from './rules.js';
 
 const $ = ( id ) => document.getElementById( id );
 const floors = FLOORS.map( ( floor ) => ( { ...floor } ) );
-const state = { at: floors.length - 1, busy: false, cloud: false, local: 'missing', log: [] };
+const state = { at: floors.length - 1, busy: false, cloud: false, local: 'missing', log: [], probabilities: {} };
 
 const LOCAL_WORDS = {
 	missing: 'Not in this browser',
@@ -19,55 +19,60 @@ const mode = () => document.querySelector( 'input[name="mode"]:checked' ).value;
 const threshold = () => Number( $( 'threshold' ).value ) / 100;
 const localUsable = () => [ 'available', 'downloadable', 'downloading' ].includes( state.local );
 
+const IDEAS = [ 'my chain keeps slipping', 'I lost my debit card', 'picking up my kid', 'everything looks blurry', 'I need a haircut' ];
+
+const el = ( tag, props = {}, ...children ) => {
+	const node = Object.assign( document.createElement( tag ), props );
+	node.append( ...children );
+	return node;
+};
+
 /** Draws the floors, the confidence bars and the car. */
-function drawBuilding( probabilities = {} ) {
+function drawBuilding( probabilities = state.probabilities ) {
+	state.probabilities = probabilities;
+	document.documentElement.style.setProperty( '--threshold', `${Math.round( threshold() * 100 )}%` );
+
 	$( 'floors' ).replaceChildren( ...floors.map( ( floor, index ) => {
-		const item = document.createElement( 'li' );
-		item.className = [ index === state.at && 'here', floor.closed && 'closed' ].filter( Boolean ).join( ' ' );
+		const share = probabilities[ floor.id ] ?? 0;
+		const fill = el( 'i' );
+		fill.style.width = `${Math.round( share * 100 )}%`;
 
-		const number = Object.assign( document.createElement( 'span' ), { className: 'num', textContent: floor.number } );
-		const middle = document.createElement( 'div' );
-		const name = Object.assign( document.createElement( 'div' ), { className: 'name', textContent: floor.name, title: floor.description } );
-		const bar = Object.assign( document.createElement( 'div' ), { className: 'bar' } );
-		const fill = document.createElement( 'i' );
-		fill.style.width = `${Math.round( ( probabilities[ floor.id ] ?? 0 ) * 100 )}%`;
-		bar.append( fill );
-		middle.append( name, bar );
-
-		const toggle = Object.assign( document.createElement( 'label' ), { className: 'toggle' } );
-		const box = Object.assign( document.createElement( 'input' ), { type: 'checkbox', checked: floor.closed } );
+		const box = el( 'input', { type: 'checkbox', checked: floor.closed } );
 		box.addEventListener( 'change', () => {
 			floor.closed = box.checked;
-			drawBuilding( probabilities );
+			drawBuilding();
 		} );
-		toggle.append( box, 'Closed' );
 
-		item.append( number, middle, toggle );
-		return item;
+		return el( 'li', { className: [ index === state.at && 'here', floor.closed && 'closed' ].filter( Boolean ).join( ' ' ) },
+			el( 'span', { className: 'num', textContent: floor.number } ),
+			el( 'span', { className: 'icon', textContent: floor.icon, ariaHidden: 'true' } ),
+			el( 'div', {},
+				el( 'div', { className: 'name', textContent: floor.name, title: floor.description } ),
+				el( 'div', { className: 'meter' },
+					el( 'div', { className: `bar${share >= threshold() ? ' pass' : ''}` }, fill ),
+					el( 'span', { className: 'pct', textContent: Object.keys( probabilities ).length ? percent( share ) : '' } ),
+				),
+			),
+			el( 'label', { className: 'switch' }, box, 'Closed' ),
+		);
 	} ) );
 
-	const height = parseFloat( getComputedStyle( document.documentElement ).getPropertyValue( '--floor-h' ) );
-	$( 'car' ).style.transform = `translateY(${state.at * height}px)`;
+	// The car lines up with the row of the floor it is on.
+	const row = $( 'floors' ).children[ state.at ];
+	$( 'car' ).style.transform = `translateY(${row.offsetTop + ( row.offsetHeight - 62 ) / 2}px)`;
+	$( 'carNum' ).textContent = floors[ state.at ].number;
 }
 
 function drawLog() {
 	$( 'logEmpty' ).hidden = state.log.length > 0;
-	$( 'log' ).replaceChildren( ...state.log.map( ( entry ) => {
-		const item = document.createElement( 'li' );
-		const phrase = Object.assign( document.createElement( 'q' ), { textContent: entry.phrase } );
-		const steps = Object.assign( document.createElement( 'ul' ), { className: 'steps' } );
-
-		for ( const step of entry.steps ) {
-			const line = document.createElement( 'li' );
-			const tag = Object.assign( document.createElement( 'span' ), { className: 'tag', textContent: step.model } );
-			line.append( tag, step.text );
-			steps.append( line );
-		}
-
-		const outcome = Object.assign( document.createElement( 'p' ), { className: 'outcome', textContent: entry.outcome } );
-		item.append( phrase, steps, outcome );
-		return item;
-	} ) );
+	$( 'log' ).replaceChildren( ...state.log.map( ( entry ) => el( 'li', {},
+		el( 'q', { textContent: entry.phrase } ),
+		el( 'ul', { className: 'steps' }, ...entry.steps.map( ( step ) => el( 'li', {},
+			el( 'span', { className: `tag ${step.model === 'Cloud' ? 'cloud' : 'local'}`, textContent: step.model } ),
+			step.text,
+		) ) ),
+		el( 'p', { className: `outcome ${entry.kind}`, textContent: entry.outcome } ),
+	) ) );
 }
 
 function notice( text, kind ) {
@@ -134,7 +139,7 @@ async function go( phrase ) {
 		return;
 	}
 
-	const entry = { phrase, steps: [], outcome: '' };
+	const entry = { phrase, steps: [], outcome: '', kind: 'go' };
 	state.busy = true;
 	$( 'ask' ).querySelector( 'button' ).disabled = true;
 	notice( 'Thinking…', '' );
@@ -149,12 +154,14 @@ async function go( phrase ) {
 			notice( entry.outcome, 'go' );
 		} else {
 			entry.outcome = `Staying put. ${reason}`;
+			entry.kind = 'stay';
 			notice( entry.outcome, 'stay' );
 		}
 
 		drawBuilding( answer.probabilities );
 	} catch ( error ) {
 		entry.outcome = `Error: ${error.message}`;
+		entry.kind = 'error';
 		notice( entry.outcome, 'error' );
 	}
 
@@ -169,6 +176,7 @@ async function go( phrase ) {
 async function refreshStatus() {
 	state.local = await localStatus( floors );
 	$( 'localState' ).textContent = LOCAL_WORDS[ state.local ];
+	$( 'localChip' ).className = `chip ${state.local === 'available' ? 'on' : localUsable() ? 'wait' : ''}`;
 
 	try {
 		state.cloud = ( await ( await fetch( '/api/status' ) ).json() ).cloud;
@@ -177,6 +185,7 @@ async function refreshStatus() {
 	}
 
 	$( 'cloudState' ).textContent = state.cloud ? 'Ready' : 'No key in .env';
+	$( 'cloudChip' ).className = `chip ${state.cloud ? 'on' : ''}`;
 }
 
 $( 'ask' ).addEventListener( 'submit', ( event ) => {
@@ -188,7 +197,17 @@ $( 'ask' ).addEventListener( 'submit', ( event ) => {
 
 $( 'threshold' ).addEventListener( 'input', () => {
 	$( 'thresholdOut' ).textContent = percent( threshold() );
+	drawBuilding();
 } );
+
+// Example phrases, one click each.
+$( 'ideas' ).append( ...IDEAS.map( ( idea ) => {
+	const chip = el( 'button', { type: 'button', textContent: idea } );
+	chip.addEventListener( 'click', () => go( idea ) );
+	return chip;
+} ) );
+
+addEventListener( 'resize', () => drawBuilding() );
 
 $( 'thresholdOut' ).textContent = percent( threshold() );
 drawBuilding();

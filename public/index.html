@@ -7,45 +7,62 @@
 	<link rel="stylesheet" href="styles.css">
 </head>
 <body>
-	<header>
-		<h1>Intent Elevator</h1>
-		<p>No buttons. Say why you are here and the elevator works out the floor.</p>
+	<header class="top">
+		<div class="brand">
+			<span class="logo" aria-hidden="true"><i></i><i></i></span>
+			<div>
+				<h1>Intent Elevator</h1>
+				<p>No buttons. Say why you are here.</p>
+			</div>
+		</div>
+		<dl class="chips">
+			<div class="chip" id="localChip"><dt>On-device</dt><dd id="localState">Checking…</dd></div>
+			<div class="chip" id="cloudChip"><dt>Cloud</dt><dd id="cloudState">Checking…</dd></div>
+		</dl>
 	</header>
 
 	<main>
-		<section class="panel building" aria-label="Building">
-			<div class="shaft">
-				<ol id="floors" class="floors"></ol>
-				<div id="car" class="car" aria-hidden="true"></div>
+		<section class="stage" aria-label="Building">
+			<div class="building">
+				<div class="roof" aria-hidden="true"></div>
+				<div class="shaft">
+					<ol id="floors" class="floors"></ol>
+					<div class="track" aria-hidden="true">
+						<div id="car" class="car"><span id="carNum" class="car-num">1</span><span class="doors"><i></i><i></i></span></div>
+					</div>
+				</div>
 			</div>
-			<form id="ask" class="ask">
-				<label for="phrase" class="sr">Why are you here?</label>
-				<input id="phrase" autocomplete="off" maxlength="300" placeholder="Why are you here? e.g. my chain keeps slipping">
-				<button type="submit">Go</button>
-			</form>
-			<p id="notice" class="notice" role="status" aria-live="polite"></p>
+
+			<div class="console">
+				<form id="ask" class="ask">
+					<label for="phrase" class="sr">Why are you here?</label>
+					<input id="phrase" autocomplete="off" maxlength="300" placeholder="Why are you here?">
+					<button type="submit" aria-label="Go"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+				</form>
+				<div id="ideas" class="ideas" aria-label="Try one of these"></div>
+				<p id="notice" class="notice" role="status" aria-live="polite"></p>
+			</div>
 		</section>
 
-		<section class="panel" aria-label="Settings and log">
-			<h2>Model</h2>
-			<fieldset class="modes">
-				<legend class="sr">Which model answers</legend>
-				<label><input type="radio" name="mode" value="auto" checked> <span><b>Auto</b> Chrome first, Gemini when Chrome is unsure or missing</span></label>
-				<label><input type="radio" name="mode" value="local"> <span><b>On-device only</b> Chrome's Decisions API</span></label>
-				<label><input type="radio" name="mode" value="cloud"> <span><b>Cloud only</b> Gemini Decision 1</span></label>
-			</fieldset>
-			<dl class="status">
-				<div><dt>On-device</dt><dd id="localState">Checking…</dd></div>
-				<div><dt>Cloud</dt><dd id="cloudState">Checking…</dd></div>
-			</dl>
+		<aside class="side" aria-label="Settings and decisions">
+			<section class="card">
+				<h2>Who answers</h2>
+				<fieldset class="modes">
+					<legend class="sr">Which model answers</legend>
+					<label><input type="radio" name="mode" value="auto" checked><span><b>Auto</b><small>Chrome first, Gemini if it is unsure</small></span></label>
+					<label><input type="radio" name="mode" value="local"><span><b>On-device</b><small>Chrome's Decisions API</small></span></label>
+					<label><input type="radio" name="mode" value="cloud"><span><b>Cloud</b><small>Gemini Decision 1</small></span></label>
+				</fieldset>
+				<label class="threshold" for="threshold"><span>How sure it must be</span><output id="thresholdOut" for="threshold"></output></label>
+				<input id="threshold" type="range" min="10" max="95" step="5" value="45">
+			</section>
 
-			<label class="threshold" for="threshold">How sure it must be <output id="thresholdOut" for="threshold"></output></label>
-			<input id="threshold" type="range" min="10" max="95" step="5" value="45">
-
-			<h2>Decisions</h2>
-			<ol id="log" class="log"></ol>
-			<p id="logEmpty" class="muted">Nothing yet. Try “I lost my debit card”.</p>
-		</section>
+			<section class="card">
+				<h2>Decisions</h2>
+				<ol id="log" class="log"></ol>
+				<p id="logEmpty" class="muted">Nothing yet. Tell the elevator why you are here.</p>
+			</section>
+		</aside>
 	</main>
 
 	<script type="module" src="app.js"></script>
