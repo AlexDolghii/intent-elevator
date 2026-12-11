@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<title>Intent Elevator</title>
+	<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+	<header>
+		<h1>Intent Elevator</h1>
+		<p>No buttons. Say why you are here and the elevator works out the floor.</p>
+	</header>
+
+	<main>
+		<section class="panel building" aria-label="Building">
+			<div class="shaft">
+				<ol id="floors" class="floors"></ol>
+				<div id="car" class="car" aria-hidden="true"></div>
+			</div>
+			<form id="ask" class="ask">
+				<label for="phrase" class="sr">Why are you here?</label>
+				<input id="phrase" autocomplete="off" maxlength="300" placeholder="Why are you here? e.g. my chain keeps slipping">
+				<button type="submit">Go</button>
+			</form>
+			<p id="notice" class="notice" role="status" aria-live="polite"></p>
+		</section>
+
+		<section class="panel" aria-label="Settings and log">
+			<h2>Model</h2>
+			<fieldset class="modes">
+				<legend class="sr">Which model answers</legend>
+				<label><input type="radio" name="mode" value="auto" checked> <span><b>Auto</b> Chrome first, Gemini when Chrome is unsure or missing</span></label>
+				<label><input type="radio" name="mode" value="local"> <span><b>On-device only</b> Chrome's Decisions API</span></label>
+				<label><input type="radio" name="mode" value="cloud"> <span><b>Cloud only</b> Gemini Decision 1</span></label>
+			</fieldset>
+			<dl class="status">
+				<div><dt>On-device</dt><dd id="localState">Checking…</dd></div>
+				<div><dt>Cloud</dt><dd id="cloudState">Checking…</dd></div>
+			</dl>
+
+			<label class="threshold" for="threshold">How sure it must be <output id="thresholdOut" for="threshold"></output></label>
+			<input id="threshold" type="range" min="10" max="95" step="5" value="45">
+
+			<h2>Decisions</h2>
+			<ol id="log" class="log"></ol>
+			<p id="logEmpty" class="muted">Nothing yet. Try “I lost my debit card”.</p>
+		</section>
+	</main>
+
+	<script type="module" src="app.js"></script>
+</body>
+</html>

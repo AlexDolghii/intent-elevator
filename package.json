@@ -1,0 +1,15 @@
+{
+	"name": "intent-elevator",
+	"version": "1.0.0",
+	"description": "An elevator with no buttons: say why you are here and a decision model picks the floor. Chrome's on-device Decisions API first, Gemini Decision 1 as backup.",
+	"type": "module",
+	"private": true,
+	"engines": { "node": ">=22" },
+	"scripts": {
+		"start": "node server.js",
+		"dev": "node --watch server.js"
+	},
+	"dependencies": {
+		"@google/genai": "^3.0.0"
+	}
+}
